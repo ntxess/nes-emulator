@@ -166,8 +166,9 @@ impl CPU {
         }
     }
 
+    // Runs a standalone program until it reaches a BRK, which is how such programs end
     pub fn run(&mut self) {
-        self.run_with_callback(|_| true);
+        self.run_with_callback(|cpu| cpu.bus.peek(cpu.reg_pc) != 0x00);
     }
 
     // Runs until the callback, which is invoked before every instruction, returns false

@@ -196,7 +196,8 @@ impl Mem for Bus {
                 self.prg_ram[(addr - PRG_RAM) as usize] = data;
             }
 
-            0x8000..=0xFFFF => panic!("Attempt to write to Cartridge ROM space: {:x}", addr),
+            // NROM has no mapper registers: the hardware ignores writes to cartridge ROM
+            0x8000..=0xFFFF => {}
 
             // APU and expansion area writes are ignored until those are implemented
             _ => {}

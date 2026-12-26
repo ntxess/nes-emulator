@@ -115,8 +115,11 @@ fn run_headless(path: &str, frames: usize) {
     println!("Reset vector: {:04X}", cpu.reg_pc);
 
     for frame in 0..frames {
-        for (button, first, last) in input.iter() {
-            cpu.bus.joypad1().set_button(*button, frame >= *first && frame <= *last);
+        // A button is held when any of its entries covers this frame, so the same button can be
+        // listed more than once (e.g. "a:10-20,a:50-60")
+        for (button, _, _) in input.iter() {
+            let pressed = input.iter().any(|(other, first, last)| other == button && frame >= *first && frame <= *last);
+            cpu.bus.joypad1().set_button(*button, pressed);
         }
         run_frame(&mut cpu, &matrix);
     }
