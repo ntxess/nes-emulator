@@ -7,9 +7,12 @@ const RAM: u16 = 0x0000;
 const RAM_MIRRORS_END: u16 = 0x1FFF;
 const PPU_REGISTERS: u16 = 0x2000;
 const PPU_REGISTERS_MIRRORS_END: u16 = 0x3FFF;
+const PRG_RAM: u16 = 0x6000;
+const PRG_RAM_END: u16 = 0x7FFF;
 
 pub struct Bus {
     cpu_vram: [u8; 2048],
+    prg_ram: [u8; 0x2000],
     prg_rom: Vec<u8>,
     ppu: PPU,
     cycles: usize,
@@ -18,10 +21,12 @@ pub struct Bus {
 
 impl Bus {
     pub fn new(rom: Rom) -> Self {
-        let ppu = PPU::new(rom.chr_rom, rom.screen_mirroring);
+        let mut ppu = PPU::new(rom.chr_rom, rom.screen_mirroring);
+        ppu.chr_is_ram = rom.chr_is_ram;
 
         Bus {
             cpu_vram: [0; 2048],
+            prg_ram: [0; 0x2000],
             prg_rom: rom.prg_rom,
             ppu: ppu,
             cycles: 0,
@@ -37,20 +42,46 @@ impl Bus {
         self.prg_rom[addr as usize]
     }
 
-    // pub fn tick(&mut self, cycles: u8) {
-    //     self.cycles += cycles as usize;
+    // Advance the rest of the system by a number of CPU cycles. The PPU runs 3 dots per CPU cycle
+    pub fn tick(&mut self, cycles: u8) {
+        self.cycles += cycles as usize;
+        self.ppu.tick(cycles * 3);
+    }
 
-    //     let nmi_before = self.ppu.nmi_interrupt.is_some();
-    //     self.ppu.tick(cycles *3);
-    //     let nmi_after = self.ppu.nmi_interrupt.is_some();
-        
-    //     if !nmi_before && nmi_after {
-    //         (self.gameloop_callback)(&self.ppu, &mut self.joypad1);
-    //     }
-    // }
-    
+    /// Total CPU cycles elapsed since power on
+    pub fn cycles(&self) -> usize {
+        self.cycles
+    }
+
     pub fn poll_nmi_status(&mut self) -> Option<u8> {
         self.ppu.poll_nmi_interrupt()
+    }
+
+    // Read memory without triggering any side effects. Used by the tracer/debugger: a real read of a PPU
+    // register changes PPU state (reading 0x2002 clears vblank, reading 0x2007 moves the VRAM address)
+    pub fn peek(&self, addr: u16) -> u8 {
+        match addr {
+            RAM..=RAM_MIRRORS_END => self.cpu_vram[(addr & 0b00000111_11111111) as usize],
+            PRG_RAM..=PRG_RAM_END => self.prg_ram[(addr - PRG_RAM) as usize],
+            0x8000..=0xFFFF => self.read_prg_rom(addr),
+            _ => 0,
+        }
+    }
+
+    // OAM DMA (0x4014): copy a whole 256 byte page of CPU memory into the PPU's sprite memory.
+    // The CPU is suspended for 513 cycles, or 514 when started on an odd cycle
+    fn oam_dma(&mut self, page: u8) {
+        let base = (page as u16) << 8;
+        let mut buffer = [0u8; 256];
+        for i in 0..256u16 {
+            buffer[i as usize] = self.mem_read(base + i);
+        }
+        self.ppu.write_oam_dma(&buffer);
+
+        let stall = if self.cycles % 2 == 1 { 514 } else { 513 };
+        for _ in 0..stall {
+            self.tick(1);
+        }
     }
 }
 
@@ -62,17 +93,22 @@ impl Mem for Bus {
                 self.cpu_vram[mirror_down_addr as usize]
             }
 
+            // Write-only registers
             0x2000 | 0x2001 | 0x2003 | 0x2005 | 0x2006 | 0x4014 => 0,
             0x2002 => self.ppu.read_status(),
             0x2004 => self.ppu.read_oam_data(),
             0x2007 => self.ppu.read_data(),
-            
+
             0x2008..=PPU_REGISTERS_MIRRORS_END => {
                 let mirror_down_addr = addr & 0b00100000_00000111;
                 self.mem_read(mirror_down_addr)
             }
 
+            PRG_RAM..=PRG_RAM_END => self.prg_ram[(addr - PRG_RAM) as usize],
+
             0x8000..=0xFFFF => self.read_prg_rom(addr),
+
+            // APU and joypad registers are not implemented yet
             _ => 0,
         }
     }
@@ -84,7 +120,7 @@ impl Mem for Bus {
                 self.cpu_vram[mirror_down_addr as usize] = data;
             }
 
-            0x2000 => {
+            PPU_REGISTERS => {
                 self.ppu.write_ctrl(data);
             }
 
@@ -92,7 +128,8 @@ impl Mem for Bus {
                 self.ppu.write_mask(data);
             }
 
-            0x2002 => panic!("attempt to write to PPU status register"),
+            // The status register is read-only, the hardware ignores writes to it
+            0x2002 => {}
 
             0x2003 => {
                 self.ppu.write_oam_addr(data);
@@ -119,11 +156,18 @@ impl Mem for Bus {
                 self.mem_write(mirror_down_addr, data);
             }
 
+            0x4014 => {
+                self.oam_dma(data);
+            }
+
+            PRG_RAM..=PRG_RAM_END => {
+                self.prg_ram[(addr - PRG_RAM) as usize] = data;
+            }
+
             0x8000..=0xFFFF => panic!("Attempt to write to Cartridge ROM space: {:x}", addr),
 
-            _ => {
-                println!("Ignoring mem write-access at {}", addr);
-            }
+            // APU, joypad and expansion area writes are ignored until those are implemented
+            _ => {}
         }
     }
 }

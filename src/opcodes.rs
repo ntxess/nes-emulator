@@ -157,7 +157,7 @@ impl InstructionSet {
                 Instruction{opcode: Box::new(InstructionSet::dey), addrmode: Box::new(InstructionSet::imp), cycle: 2},
                 Instruction{opcode: Box::new(InstructionSet::nop), addrmode: Box::new(InstructionSet::imm), cycle: 2},
                 Instruction{opcode: Box::new(InstructionSet::txa), addrmode: Box::new(InstructionSet::imp), cycle: 2},
-                Instruction{opcode: Box::new(InstructionSet::xaa), addrmode: Box::new(InstructionSet::imm), cycle: 3},
+                Instruction{opcode: Box::new(InstructionSet::xaa), addrmode: Box::new(InstructionSet::imm), cycle: 2},
                 Instruction{opcode: Box::new(InstructionSet::sty), addrmode: Box::new(InstructionSet::abs), cycle: 4},
                 Instruction{opcode: Box::new(InstructionSet::sta), addrmode: Box::new(InstructionSet::abs), cycle: 4},
                 Instruction{opcode: Box::new(InstructionSet::stx), addrmode: Box::new(InstructionSet::abs), cycle: 4},
@@ -165,7 +165,7 @@ impl InstructionSet {
                 Instruction{opcode: Box::new(InstructionSet::bcc), addrmode: Box::new(InstructionSet::rel), cycle: 2},
                 Instruction{opcode: Box::new(InstructionSet::sta), addrmode: Box::new(InstructionSet::izy), cycle: 6},
                 Instruction{opcode: Box::new(InstructionSet::nop), addrmode: Box::new(InstructionSet::imp), cycle: 2},
-                Instruction{opcode: Box::new(InstructionSet::ahx), addrmode: Box::new(InstructionSet::izy), cycle: 8},
+                Instruction{opcode: Box::new(InstructionSet::ahx), addrmode: Box::new(InstructionSet::izy), cycle: 6},
                 Instruction{opcode: Box::new(InstructionSet::sty), addrmode: Box::new(InstructionSet::zpx), cycle: 4},
                 Instruction{opcode: Box::new(InstructionSet::sta), addrmode: Box::new(InstructionSet::zpx), cycle: 4},
                 Instruction{opcode: Box::new(InstructionSet::stx), addrmode: Box::new(InstructionSet::zpy), cycle: 4},
@@ -173,11 +173,11 @@ impl InstructionSet {
                 Instruction{opcode: Box::new(InstructionSet::tya), addrmode: Box::new(InstructionSet::imp), cycle: 2},
                 Instruction{opcode: Box::new(InstructionSet::sta), addrmode: Box::new(InstructionSet::aby), cycle: 5},
                 Instruction{opcode: Box::new(InstructionSet::txs), addrmode: Box::new(InstructionSet::imp), cycle: 2},
-                Instruction{opcode: Box::new(InstructionSet::tas), addrmode: Box::new(InstructionSet::aby), cycle: 2},
-                Instruction{opcode: Box::new(InstructionSet::shy), addrmode: Box::new(InstructionSet::abx), cycle: 4},
+                Instruction{opcode: Box::new(InstructionSet::tas), addrmode: Box::new(InstructionSet::aby), cycle: 5},
+                Instruction{opcode: Box::new(InstructionSet::shy), addrmode: Box::new(InstructionSet::abx), cycle: 5},
                 Instruction{opcode: Box::new(InstructionSet::sta), addrmode: Box::new(InstructionSet::abx), cycle: 5},
-                Instruction{opcode: Box::new(InstructionSet::shx), addrmode: Box::new(InstructionSet::aby), cycle: 4},
-                Instruction{opcode: Box::new(InstructionSet::ahx), addrmode: Box::new(InstructionSet::aby), cycle: 4},
+                Instruction{opcode: Box::new(InstructionSet::shx), addrmode: Box::new(InstructionSet::aby), cycle: 5},
+                Instruction{opcode: Box::new(InstructionSet::ahx), addrmode: Box::new(InstructionSet::aby), cycle: 5},
                 Instruction{opcode: Box::new(InstructionSet::ldy), addrmode: Box::new(InstructionSet::imm), cycle: 2},
                 Instruction{opcode: Box::new(InstructionSet::lda), addrmode: Box::new(InstructionSet::izx), cycle: 6},
                 Instruction{opcode: Box::new(InstructionSet::ldx), addrmode: Box::new(InstructionSet::imm), cycle: 2},
@@ -189,7 +189,7 @@ impl InstructionSet {
                 Instruction{opcode: Box::new(InstructionSet::tay), addrmode: Box::new(InstructionSet::imp), cycle: 2},
                 Instruction{opcode: Box::new(InstructionSet::lda), addrmode: Box::new(InstructionSet::imm), cycle: 2},
                 Instruction{opcode: Box::new(InstructionSet::tax), addrmode: Box::new(InstructionSet::imp), cycle: 2},
-                Instruction{opcode: Box::new(InstructionSet::lxa), addrmode: Box::new(InstructionSet::imm), cycle: 3},
+                Instruction{opcode: Box::new(InstructionSet::lxa), addrmode: Box::new(InstructionSet::imm), cycle: 2},
                 Instruction{opcode: Box::new(InstructionSet::ldy), addrmode: Box::new(InstructionSet::abs), cycle: 4},
                 Instruction{opcode: Box::new(InstructionSet::lda), addrmode: Box::new(InstructionSet::abs), cycle: 4},
                 Instruction{opcode: Box::new(InstructionSet::ldx), addrmode: Box::new(InstructionSet::abs), cycle: 4},
@@ -205,7 +205,7 @@ impl InstructionSet {
                 Instruction{opcode: Box::new(InstructionSet::clv), addrmode: Box::new(InstructionSet::imp), cycle: 2},
                 Instruction{opcode: Box::new(InstructionSet::lda), addrmode: Box::new(InstructionSet::aby), cycle: 4},
                 Instruction{opcode: Box::new(InstructionSet::tsx), addrmode: Box::new(InstructionSet::imp), cycle: 2},
-                Instruction{opcode: Box::new(InstructionSet::las), addrmode: Box::new(InstructionSet::aby), cycle: 2},
+                Instruction{opcode: Box::new(InstructionSet::las), addrmode: Box::new(InstructionSet::aby), cycle: 4},
                 Instruction{opcode: Box::new(InstructionSet::ldy), addrmode: Box::new(InstructionSet::abx), cycle: 4},
                 Instruction{opcode: Box::new(InstructionSet::lda), addrmode: Box::new(InstructionSet::abx), cycle: 4},
                 Instruction{opcode: Box::new(InstructionSet::ldx), addrmode: Box::new(InstructionSet::aby), cycle: 4},
@@ -291,6 +291,41 @@ impl InstructionSet {
         return self.matrix[code as usize].cycle;
     }
 
+    // Opcodes that take one extra cycle when their indexed address crosses a page boundary.
+    // Stores and read-modify-write instructions always pay the fixed cost listed in the matrix instead.
+    pub fn has_page_cross_penalty(code: u8) -> bool {
+        match code {
+            // Absolute, X
+            0x1c | 0x3c | 0x5c | 0x7c | 0xdc | 0xfc |
+            0x1d | 0x3d | 0x5d | 0x7d | 0xbd | 0xdd | 0xfd | 0xbc |
+            // Absolute, Y
+            0x19 | 0x39 | 0x59 | 0x79 | 0xb9 | 0xd9 | 0xf9 | 0xbe | 0xbf | 0xbb |
+            // (Indirect), Y
+            0x11 | 0x31 | 0x51 | 0x71 | 0xb1 | 0xd1 | 0xf1 | 0xb3 => true,
+            _ => false,
+        }
+    }
+
+    // Take a branch. `address` points at the signed offset byte (the last byte of the instruction).
+    // A taken branch costs one extra cycle, plus one more if the target is on a different page.
+    // The target is stored minus 1 because the run loop increments the program counter afterwards.
+    fn branch_to(cpu: &mut CPU, address: u16) {
+        let offset = cpu.mem_read(address) as i8;
+        let next = cpu.reg_pc.wrapping_add(1);
+        let target = next.wrapping_add(offset as u16);
+
+        cpu.extra_cycles += 1;
+        if (next & 0xFF00) != (target & 0xFF00) {
+            cpu.extra_cycles += 1;
+        }
+        cpu.reg_pc = target.wrapping_sub(1);
+    }
+
+    // High byte of the un-indexed base address, plus one. Used by the unstable SHX/SHY/AHX/TAS opcodes
+    fn base_hi_plus_one(address: u16, index: u8) -> u8 {
+        ((address.wrapping_sub(index as u16) >> 8) as u8).wrapping_add(1)
+    }
+
     // Addressing Mode: Implicit / Accumulator
     // Implicit addressing mode requires no additional logic to obtain address
     // Thus, we can use it for opcodes that require the Accumulator addressing mode as well
@@ -301,20 +336,20 @@ impl InstructionSet {
 
     // Addressing Mode: Immediate
     fn imm(cpu: &mut CPU) -> u16 {
-        cpu.reg_pc += 1;
+        cpu.reg_pc = cpu.reg_pc.wrapping_add(1);
         cpu.reg_pc
     }
 
     // Addressing Mode: Zero Page
     fn zp0(cpu: &mut CPU) -> u16 {
-        cpu.reg_pc += 1;
+        cpu.reg_pc = cpu.reg_pc.wrapping_add(1);
         let address = cpu.mem_read(cpu.reg_pc) as u16;
         address
     }		
 
     // Addressing Mode: Zero Page, X
     fn zpx(cpu: &mut CPU) -> u16 {
-        cpu.reg_pc += 1;
+        cpu.reg_pc = cpu.reg_pc.wrapping_add(1);
         let pos = cpu.mem_read(cpu.reg_pc);
         let address = pos.wrapping_add(cpu.reg_x) as u16;
         address
@@ -322,7 +357,7 @@ impl InstructionSet {
 
     // Addressing Mode: Zero Page, Y
     fn zpy(cpu: &mut CPU) -> u16 {
-        cpu.reg_pc += 1;
+        cpu.reg_pc = cpu.reg_pc.wrapping_add(1);
         let pos = cpu.mem_read(cpu.reg_pc);
         let address = pos.wrapping_add(cpu.reg_y) as u16;
         address
@@ -330,7 +365,7 @@ impl InstructionSet {
 
     // Addressing Mode: Relative
     fn rel(cpu: &mut CPU) -> u16 { 
-        cpu.reg_pc += 1;
+        cpu.reg_pc = cpu.reg_pc.wrapping_add(1);
         cpu.reg_pc
     }
 
@@ -338,41 +373,43 @@ impl InstructionSet {
     // Absolute addressing mode and any other addressing mode that require a memory read of u16 requires an extra
     // Program counter increment, skipping over the extra byte needed for the opcode instruction
     fn abs(cpu: &mut CPU) -> u16 {
-        cpu.reg_pc += 1;
+        cpu.reg_pc = cpu.reg_pc.wrapping_add(1);
         let address = cpu.mem_read_u16(cpu.reg_pc);
-        cpu.reg_pc += 1;
+        cpu.reg_pc = cpu.reg_pc.wrapping_add(1);
         address
     }
 
     // Addressing Mode: Absolute, X
     fn abx(cpu: &mut CPU) -> u16 {
-        cpu.reg_pc += 1;
+        cpu.reg_pc = cpu.reg_pc.wrapping_add(1);
         let base = cpu.mem_read_u16(cpu.reg_pc);
         let address = base.wrapping_add(cpu.reg_x as u16);
-        cpu.reg_pc += 1;
+        cpu.page_crossed = (base & 0xFF00) != (address & 0xFF00);
+        cpu.reg_pc = cpu.reg_pc.wrapping_add(1);
         address
     }
 
     // Addressing Mode: Absolute, Y
     fn aby(cpu: &mut CPU) -> u16 {
-        cpu.reg_pc += 1;
+        cpu.reg_pc = cpu.reg_pc.wrapping_add(1);
         let base = cpu.mem_read_u16(cpu.reg_pc);
         let address = base.wrapping_add(cpu.reg_y as u16);
-        cpu.reg_pc += 1;
+        cpu.page_crossed = (base & 0xFF00) != (address & 0xFF00);
+        cpu.reg_pc = cpu.reg_pc.wrapping_add(1);
         address
     }	
 
     // Addressing Mode: Indirect
     fn ind(cpu: &mut CPU) -> u16 {
-        cpu.reg_pc += 1;
+        cpu.reg_pc = cpu.reg_pc.wrapping_add(1);
         let address = cpu.mem_read_u16(cpu.reg_pc);
-        cpu.reg_pc += 1;
+        cpu.reg_pc = cpu.reg_pc.wrapping_add(1);
         address
     }
 
     // Addressing Mode: Indirect Indexed X
     fn izx(cpu: &mut CPU) -> u16 {
-        cpu.reg_pc += 1;
+        cpu.reg_pc = cpu.reg_pc.wrapping_add(1);
         let base = cpu.mem_read(cpu.reg_pc);
         let ptr = base.wrapping_add(cpu.reg_x);
         let lo = cpu.mem_read(ptr as u16);
@@ -383,12 +420,13 @@ impl InstructionSet {
 
     // Addressing Mode: Indirect Indexed Y
     fn izy(cpu: &mut CPU) -> u16 {
-        cpu.reg_pc += 1;
+        cpu.reg_pc = cpu.reg_pc.wrapping_add(1);
         let base = cpu.mem_read(cpu.reg_pc);
         let lo = cpu.mem_read(base as u16);
         let hi = cpu.mem_read((base as u8).wrapping_add(1) as u16);
         let deref_base = (hi as u16) << 8 | (lo as u16);
         let deref = deref_base.wrapping_add(cpu.reg_y as u16);
+        cpu.page_crossed = (deref_base & 0xFF00) != (deref & 0xFF00);
         deref
     }
 
@@ -421,14 +459,9 @@ impl InstructionSet {
 
     // Unofficial opcode
     fn ahx(&self, cpu: &mut CPU) {
-        let address: u16;
-        if 0x93 == cpu.mem_read(cpu.reg_pc) {
-            let pos: u8 = self.get_address(cpu.mem_read(cpu.reg_pc))(cpu) as u8;
-            address = cpu.mem_read_u16(pos as u16) + cpu.reg_y as u16;
-        } else {
-            address = self.get_address(cpu.mem_read(cpu.reg_pc))(cpu) + cpu.reg_y as u16;
-        }
-        let data = cpu.reg_acc & cpu.reg_x & (address >> 8) as u8;
+        // Both addressing modes (aby, izy) already include the Y index
+        let address = self.get_address(cpu.mem_read(cpu.reg_pc))(cpu);
+        let data = cpu.reg_acc & cpu.reg_x & InstructionSet::base_hi_plus_one(address, cpu.reg_y);
         cpu.mem_write(address, data)
     }
 
@@ -523,9 +556,7 @@ impl InstructionSet {
         let x_and_a = cpu.reg_x & cpu.reg_acc;
         cpu.reg_x = x_and_a.wrapping_sub(data);
 
-        if data <= x_and_a {
-            cpu.reg_status.insert(StatusFlags::CARRY);
-        }
+        cpu.set_status_flags(data <= x_and_a, StatusFlags::CARRY);
 
         cpu.set_status_flags(cpu.reg_x == 0, StatusFlags::ZERO);
         cpu.set_status_flags((cpu.reg_x & StatusFlags::NEGATIVE.bits()) != 0, StatusFlags::NEGATIVE);
@@ -538,8 +569,7 @@ impl InstructionSet {
         // Every branching instruction requires an offset of -1 byte to the program counter in order to not skip the 
         // next instruction
         if !cpu.reg_status.contains(StatusFlags::CARRY) {
-            let jump_addr = cpu.mem_read(address) as i8;
-            cpu.reg_pc = cpu.reg_pc.wrapping_add(1).wrapping_add(jump_addr as u16) - 1;
+            InstructionSet::branch_to(cpu, address);
         }
     }
 
@@ -548,8 +578,7 @@ impl InstructionSet {
         let address = self.get_address(cpu.mem_read(cpu.reg_pc))(cpu);
 
         if cpu.reg_status.contains(StatusFlags::CARRY) {
-            let jump_addr = cpu.mem_read(address) as i8;
-            cpu.reg_pc = cpu.reg_pc.wrapping_add(1).wrapping_add(jump_addr as u16) - 1;
+            InstructionSet::branch_to(cpu, address);
         }
     }
 
@@ -558,8 +587,7 @@ impl InstructionSet {
         let address = self.get_address(cpu.mem_read(cpu.reg_pc))(cpu);
 
         if cpu.reg_status.contains(StatusFlags::ZERO) {
-            let jump_addr = cpu.mem_read(address) as i8;
-            cpu.reg_pc = cpu.reg_pc.wrapping_add(1).wrapping_add(jump_addr as u16) - 1;
+            InstructionSet::branch_to(cpu, address);
         }
     }
 
@@ -578,8 +606,7 @@ impl InstructionSet {
         let address = self.get_address(cpu.mem_read(cpu.reg_pc))(cpu);
 
         if cpu.reg_status.contains(StatusFlags::NEGATIVE) {
-            let jump_addr = cpu.mem_read(address) as i8;
-            cpu.reg_pc = cpu.reg_pc.wrapping_add(1).wrapping_add(jump_addr as u16) - 1;
+            InstructionSet::branch_to(cpu, address);
         }
     }
 
@@ -588,8 +615,7 @@ impl InstructionSet {
         let address = self.get_address(cpu.mem_read(cpu.reg_pc))(cpu);
 
         if !cpu.reg_status.contains(StatusFlags::ZERO) {
-            let jump_addr = cpu.mem_read(address) as i8;
-            cpu.reg_pc = cpu.reg_pc.wrapping_add(1).wrapping_add(jump_addr as u16) - 1;
+            InstructionSet::branch_to(cpu, address);
         }
     }
 
@@ -598,14 +624,25 @@ impl InstructionSet {
         let address = self.get_address(cpu.mem_read(cpu.reg_pc))(cpu);
 
         if !cpu.reg_status.contains(StatusFlags::NEGATIVE) {
-            let jump_addr = cpu.mem_read(address) as i8;
-            cpu.reg_pc = cpu.reg_pc.wrapping_add(1).wrapping_add(jump_addr as u16) - 1;
+            InstructionSet::branch_to(cpu, address);
         }
     }
 
     // Instruction: Force Interrupt
-    fn brk(&self, _cpu: &mut CPU) {
-        return;
+    // Pushes the address of the instruction after BRK's padding byte (PC + 2) and the status register
+    // with the Break flag set, disables interrupts, then jumps through the IRQ/BRK vector at 0xFFFE
+    fn brk(&self, cpu: &mut CPU) {
+        cpu.stack_push_u16(cpu.reg_pc.wrapping_add(2));
+
+        let mut flags = cpu.reg_status.clone();
+        flags.insert(StatusFlags::BREAK);
+        flags.insert(StatusFlags::UNUSED);
+        cpu.stack_push(flags.bits());
+
+        cpu.reg_status.insert(StatusFlags::INTERRUPT);
+
+        // Subtract 1 byte since the program counter increments right after this instruction call
+        cpu.reg_pc = cpu.mem_read_u16(0xFFFE).wrapping_sub(1);
     }
 
     // Instruction: Branch if Overflow Clear
@@ -613,8 +650,7 @@ impl InstructionSet {
         let address = self.get_address(cpu.mem_read(cpu.reg_pc))(cpu);
 
         if !cpu.reg_status.contains(StatusFlags::OVERFLOW) {
-            let jump_addr = cpu.mem_read(address) as i8;
-            cpu.reg_pc = cpu.reg_pc.wrapping_add(1).wrapping_add(jump_addr as u16) - 1;
+            InstructionSet::branch_to(cpu, address);
         }
     }
 
@@ -623,8 +659,7 @@ impl InstructionSet {
         let address = self.get_address(cpu.mem_read(cpu.reg_pc))(cpu);
 
         if cpu.reg_status.contains(StatusFlags::OVERFLOW) {
-            let jump_addr = cpu.mem_read(address) as i8;
-            cpu.reg_pc = cpu.reg_pc.wrapping_add(1).wrapping_add(jump_addr as u16) - 1;     
+            InstructionSet::branch_to(cpu, address);
         }
     }
 
@@ -688,9 +723,7 @@ impl InstructionSet {
         data = data.wrapping_sub(1);
         cpu.mem_write(address, data);
 
-        if data <= cpu.reg_acc {
-            cpu.reg_status.insert(StatusFlags::CARRY);
-        }
+        cpu.set_status_flags(data <= cpu.reg_acc, StatusFlags::CARRY);
 
         cpu.set_status_flags(cpu.reg_acc.wrapping_sub(data) == 0, StatusFlags::ZERO);
         cpu.set_status_flags((cpu.reg_acc.wrapping_sub(data) & StatusFlags::NEGATIVE.bits()) != 0, StatusFlags::NEGATIVE);
@@ -809,21 +842,21 @@ impl InstructionSet {
         }
         // After the jump, we need to subtract by 1 byte since right after this instruction call,
         // the program counter increments. In order to run and not skip next intruction we have to do this:
-        cpu.reg_pc -= 1;
+        cpu.reg_pc = cpu.reg_pc.wrapping_sub(1);
     }
 
     // Instruction: Jump to Subroutine
     // For some reason even though JSR's addressing mode is Absolute we do not grab the address through the Aboslute addressing mode
     // Instead we do this:
     fn jsr(&self, cpu: &mut CPU) {     
-        cpu.reg_pc += 1;
+        cpu.reg_pc = cpu.reg_pc.wrapping_add(1);
 
-        cpu.stack_push_u16(cpu.reg_pc + 1);
+        cpu.stack_push_u16(cpu.reg_pc.wrapping_add(1));
         let target_address = cpu.mem_read_u16(cpu.reg_pc);
 
         // Subtract by 1 byte back because once we leave this opcode the next instruction will be incremented over
         // Therefore in order to call the next instruction after the jump, we have to subtract by 1 byte back
-        cpu.reg_pc = target_address - 1;
+        cpu.reg_pc = target_address.wrapping_sub(1);
     }
 
     // Unofficial opcode
@@ -1024,7 +1057,8 @@ impl InstructionSet {
             }
             cpu.mem_write(address, data);
 
-            // Note: zero flag is only set for the accumulator addressing mode
+            // The zero flag reflects the rotated result in every addressing mode
+            cpu.set_status_flags(data == 0, StatusFlags::ZERO);
             cpu.set_status_flags((data & StatusFlags::NEGATIVE.bits()) != 0, StatusFlags::NEGATIVE);
         }
     }
@@ -1056,7 +1090,8 @@ impl InstructionSet {
             }
             cpu.mem_write(address, data);
 
-            // Note: zero flag is only set for the accumulator addressing mode
+            // The zero flag reflects the rotated result in every addressing mode
+            cpu.set_status_flags(data == 0, StatusFlags::ZERO);
             cpu.set_status_flags((data & StatusFlags::NEGATIVE.bits()) != 0, StatusFlags::NEGATIVE);
         }
     }
@@ -1108,7 +1143,7 @@ impl InstructionSet {
         cpu.reg_status.insert(StatusFlags::UNUSED);
 
         cpu.reg_pc = cpu.stack_pop_u16();
-        cpu.reg_pc -= 1;
+        cpu.reg_pc = cpu.reg_pc.wrapping_sub(1);
     }
 
     // Instruction: Return from Subroutine
@@ -1170,15 +1205,15 @@ impl InstructionSet {
 
     // Unofficial opcode
     fn shx(&self, cpu: &mut CPU) {
-        let address = self.get_address(cpu.mem_read(cpu.reg_pc))(cpu) + (cpu.reg_y as u16);
-        let data = cpu.reg_x & ((address >> 8) as u8 + 1);
+        let address = self.get_address(cpu.mem_read(cpu.reg_pc))(cpu);
+        let data = cpu.reg_x & InstructionSet::base_hi_plus_one(address, cpu.reg_y);
         cpu.mem_write(address, data);
     }
 
     // Unofficial opcode
     fn shy(&self, cpu: &mut CPU) {
-        let address = self.get_address(cpu.mem_read(cpu.reg_pc))(cpu) + (cpu.reg_x as u16);
-        let data = cpu.reg_y & ((address >> 8) as u8 + 1);
+        let address = self.get_address(cpu.mem_read(cpu.reg_pc))(cpu);
+        let data = cpu.reg_y & InstructionSet::base_hi_plus_one(address, cpu.reg_x);
         cpu.mem_write(address, data);
     }
 
@@ -1236,9 +1271,9 @@ impl InstructionSet {
 
     // Unofficial opcode
     fn tas(&self, cpu: &mut CPU) {
-        let address = self.get_address(cpu.mem_read(cpu.reg_pc))(cpu) + (cpu.reg_y as u16);
+        let address = self.get_address(cpu.mem_read(cpu.reg_pc))(cpu);
         cpu.reg_stack_ptr = cpu.reg_acc & cpu.reg_x;
-        let data = ((address >> 8) as u8 + 1) & cpu.reg_stack_ptr;
+        let data = InstructionSet::base_hi_plus_one(address, cpu.reg_y) & cpu.reg_stack_ptr;
         cpu.mem_write(address, data);
     }
 
