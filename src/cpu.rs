@@ -17,6 +17,9 @@ bitflags! {
 const STACK: u16 = 0x0100;
 const STACK_RESET: u8 = 0xfd;
 pub const PROGRAM_RAM_START: u16 = 0x0600;
+// CPU RAM ends at 0x07FF. Past that the address space mirrors back to the zero page and stack,
+// and from 0x2000 on it is PPU registers
+pub const PROGRAM_RAM_SIZE: usize = 0x0800 - PROGRAM_RAM_START as usize;
 
 pub struct CPU {
     pub reg_pc:        u16,
@@ -160,9 +163,18 @@ impl CPU {
 
     // The cartridge ROM (and with it the reset vector) is read-only, so standalone test programs are
     // copied into CPU RAM instead and the caller points the program counter at PROGRAM_RAM_START
+    // The program has to fit in the RAM between PROGRAM_RAM_START and 0x07FF. A longer one would not
+    // overflow the address (that takes 64KB) but would overwrite the zero page and stack through the
+    // RAM mirrors, so it is rejected instead of wrapped
     pub fn load(&mut self, program: Vec<u8>) {
-        for i in 0..(program.len() as u16) {
-            self.mem_write(PROGRAM_RAM_START + i, program[i as usize]);
+        assert!(
+            program.len() <= PROGRAM_RAM_SIZE,
+            "Program is {} bytes, but only {} bytes of RAM are available at {:#06x}",
+            program.len(), PROGRAM_RAM_SIZE, PROGRAM_RAM_START
+        );
+
+        for (i, byte) in program.iter().enumerate() {
+            self.mem_write(PROGRAM_RAM_START + i as u16, *byte);
         }
     }
 
@@ -473,5 +485,33 @@ mod test {
 
         cpu.mem_write(0x6000, 0x99);
         assert_eq!(cpu.mem_read(0x6000), 0x99);
+    }
+
+    #[test]
+    fn test_load_fills_ram_up_to_its_end() {
+        let mut cpu = cpu_with(&[]);
+        cpu.mem_write(0x0000, 0x11);
+
+        let mut program = vec![0xea; PROGRAM_RAM_SIZE];
+        program[PROGRAM_RAM_SIZE - 1] = 0x42;
+        cpu.load(program);
+
+        assert_eq!(cpu.bus.peek(0x07ff), 0x42);
+        assert_eq!(cpu.bus.peek(0x0000), 0x11); // the zero page was not touched
+    }
+
+    #[test]
+    #[should_panic(expected = "bytes of RAM are available")]
+    fn test_load_rejects_program_larger_than_ram() {
+        let mut cpu = cpu_with(&[]);
+        cpu.load(vec![0xea; PROGRAM_RAM_SIZE + 1]);
+    }
+
+    #[test]
+    fn test_load_and_run_stops_at_brk() {
+        // LDA #$42; BRK
+        let mut cpu = cpu_with(&[]);
+        cpu.load_and_run(vec![0xa9, 0x42, 0x00]);
+        assert_eq!(cpu.reg_acc, 0x42);
     }
 }
