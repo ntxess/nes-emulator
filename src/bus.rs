@@ -2,6 +2,7 @@
 use crate::cpu::Mem;
 use crate::cartridge::Rom;
 use crate::ppu::PPU;
+use crate::joypad::Joypad;
 
 const RAM: u16 = 0x0000;
 const RAM_MIRRORS_END: u16 = 0x1FFF;
@@ -15,7 +16,9 @@ pub struct Bus {
     prg_ram: [u8; 0x2000],
     prg_rom: Vec<u8>,
     ppu: PPU,
+    joypad1: Joypad,
     cycles: usize,
+    frames: usize,
     //gameloop_callback: Box<dyn FnMut(&NesPPU, &mut Joypad) + 'call>,
 }
 
@@ -29,7 +32,9 @@ impl Bus {
             prg_ram: [0; 0x2000],
             prg_rom: rom.prg_rom,
             ppu: ppu,
+            joypad1: Joypad::new(),
             cycles: 0,
+            frames: 0,
             //gameloop_callback: Box::from(gameloop_callback),
         }
     }
@@ -45,7 +50,23 @@ impl Bus {
     // Advance the rest of the system by a number of CPU cycles. The PPU runs 3 dots per CPU cycle
     pub fn tick(&mut self, cycles: u8) {
         self.cycles += cycles as usize;
-        self.ppu.tick(cycles * 3);
+        if self.ppu.tick(cycles * 3) {
+            self.frames += 1;
+        }
+    }
+
+    /// Number of complete frames the PPU has produced since power on
+    pub fn frames(&self) -> usize {
+        self.frames
+    }
+
+    pub fn ppu(&self) -> &PPU {
+        &self.ppu
+    }
+
+    /// Controller plugged into port 1
+    pub fn joypad1(&mut self) -> &mut Joypad {
+        &mut self.joypad1
     }
 
     /// Total CPU cycles elapsed since power on
@@ -104,11 +125,17 @@ impl Mem for Bus {
                 self.mem_read(mirror_down_addr)
             }
 
+            // Controller port 1. The upper bits are open bus, which reads back as 0x40 here
+            0x4016 => 0x40 | self.joypad1.read(),
+
+            // Controller port 2: nothing plugged in
+            0x4017 => 0x40,
+
             PRG_RAM..=PRG_RAM_END => self.prg_ram[(addr - PRG_RAM) as usize],
 
             0x8000..=0xFFFF => self.read_prg_rom(addr),
 
-            // APU and joypad registers are not implemented yet
+            // APU registers are not implemented yet
             _ => 0,
         }
     }
@@ -160,13 +187,18 @@ impl Mem for Bus {
                 self.oam_dma(data);
             }
 
+            // Controller strobe
+            0x4016 => {
+                self.joypad1.write(data);
+            }
+
             PRG_RAM..=PRG_RAM_END => {
                 self.prg_ram[(addr - PRG_RAM) as usize] = data;
             }
 
             0x8000..=0xFFFF => panic!("Attempt to write to Cartridge ROM space: {:x}", addr),
 
-            // APU, joypad and expansion area writes are ignored until those are implemented
+            // APU and expansion area writes are ignored until those are implemented
             _ => {}
         }
     }

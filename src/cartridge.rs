@@ -26,9 +26,14 @@ impl Rom {
 
         let mapper = (raw[7] & 0b1111_0000) | (raw[6] >> 4);
 
+        // NES 2.0 headers are backward compatible with iNES as long as the extended fields
+        // (mapper/submapper in byte 8, ROM size upper bits in byte 9) are not used
         let ines_ver = (raw[7] >> 2) & 0b11;
-        if ines_ver != 0 {
-            return Err("NES2.0 format is not supported".to_string());
+        match ines_ver {
+            0 => {}
+            2 if raw[8] == 0 && raw[9] == 0 => {}
+            2 => return Err("NES2.0 extended mapper and ROM sizes are not supported".to_string()),
+            _ => return Err("Unknown iNES header version".to_string()),
         }
 
         if mapper != 0 {
@@ -103,6 +108,18 @@ pub mod test {
         let mut mapper_1 = vec![0x4E, 0x45, 0x53, 0x1A, 0x01, 0x00, 0x10, 0x00];
         mapper_1.resize(16 + PRG_ROM_PAGE_SIZE, 0);
         assert!(Rom::new(&mapper_1).is_err());
+    }
+
+    #[test]
+    fn test_nes2_header() {
+        // Plain NROM cartridge with a NES 2.0 header is accepted
+        let mut raw = vec![0x4E, 0x45, 0x53, 0x1A, 0x01, 0x01, 0x00, 0x08];
+        raw.resize(16 + PRG_ROM_PAGE_SIZE + CHR_ROM_PAGE_SIZE, 0);
+        assert!(Rom::new(&raw).is_ok());
+
+        // ...but not one that uses the extended ROM size bits
+        raw[9] = 0x01;
+        assert!(Rom::new(&raw).is_err());
     }
 
     #[test]
