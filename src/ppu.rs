@@ -49,14 +49,17 @@ pub struct PPU {
     pub reg_oam_data:   [u8; 256],
     pub reg_scroll_x:   u8,
     pub reg_scroll_y:   u8,
-    latch_scroll:       bool,
     pub reg_addr:       u16,
-    latch_hi_byte:      bool,
+    // Write toggle shared by the scroll (0x2005) and address (0x2006) registers.
+    // false: the next write is the first one (scroll X / address high byte)
+    latch_write:        bool,
 
     pub palette_tbl:    [u8; 32],
     pub mirroring:      Mirroring,
-    pub vram:           [u8; 2048],
+    // 2KB of console VRAM plus the extra 2KB a four-screen cartridge provides
+    pub vram:           [u8; 4096],
     pub chr_rom:        Vec<u8>,
+    pub chr_is_ram:     bool,
 
     pub nmi_interrupt:  Option<u8>,
     scanline:           u16,
@@ -79,14 +82,14 @@ impl PPU {
             reg_oam_data:      [0; 256],
             reg_scroll_x:      0,
             reg_scroll_y:      0,
-            latch_scroll:      false,
             reg_addr:          0,
-            latch_hi_byte:     true,
+            latch_write:       false,
 
             palette_tbl:       [0; 32],
             mirroring:         mirroring,
-            vram:              [0; 2048],
+            vram:              [0; 4096],
             chr_rom:           chr_rom,
+            chr_is_ram:        false,
 
             nmi_interrupt:     None,
             scanline:          0,
@@ -106,6 +109,16 @@ impl PPU {
             (Mirroring::HORIZONTAL, 2) => vram_index - 0x400,
             (Mirroring::HORIZONTAL, 3) => vram_index - 0x800,
             _ => vram_index,
+        }
+    }
+
+    // Index into the 32 byte palette table. The palette is mirrored every 32 bytes through 0x3fff, and
+    // the sprite palette "backdrop" entries 0x3f10/14/18/1c are mirrors of 0x3f00/04/08/0c
+    fn palette_index(&self, addr: u16) -> usize {
+        let index = (addr & 0x1f) as usize;
+        match index {
+            0x10 | 0x14 | 0x18 | 0x1c => index - 0x10,
+            _ => index,
         }
     }
 
@@ -155,7 +168,13 @@ impl PPU {
     }
 
     pub fn write_ctrl(&mut self, data: u8) {
+        let nmi_before = self.ctrl_generate_vblank_nmi();
         self.reg_ctrl.bits = data;
+
+        // Enabling NMI generation while already in vertical blank raises the NMI immediately
+        if !nmi_before && self.ctrl_generate_vblank_nmi() && self.stat_vblank_started() {
+            self.nmi_interrupt = Some(1);
+        }
     }
 
     pub fn write_mask(&mut self, data: u8) {
@@ -184,16 +203,16 @@ impl PPU {
     }
 
     pub fn write_scroll(&mut self, data: u8) {
-        if !self.latch_scroll {
+        if !self.latch_write {
             self.reg_scroll_x = data;
         } else {
             self.reg_scroll_y = data;
         }
-        self.latch_scroll = !self.latch_scroll;
+        self.latch_write = !self.latch_write;
     }
 
     pub fn write_ppu_addr(&mut self, data: u8) {
-        if self.latch_hi_byte {
+        if !self.latch_write {
             let hi = (data as u16) << 8;
             let lo = self.reg_addr & 0xff;
             self.reg_addr = hi | lo;
@@ -203,27 +222,26 @@ impl PPU {
             self.reg_addr = hi | lo;
         }
         self.reg_addr = self.reg_addr & 0b11111111111111;
-        self.latch_hi_byte = !self.latch_hi_byte;
+        self.latch_write = !self.latch_write;
     } 
 
     pub fn write_data(&mut self, data: u8) {
         let addr = self.reg_addr;
         match addr {
-            0..=0x1fff => println!("attempt to write to chr rom space {}", addr), 
+            0..=0x1fff => {
+                // Only cartridges with CHR RAM accept writes here; CHR ROM ignores them
+                if self.chr_is_ram {
+                    self.chr_rom[addr as usize] = data;
+                }
+            }
 
-            0x2000..=0x2fff => {
+            // 0x3000-0x3eff mirrors 0x2000-0x2eff (handled by mirror_vram_addr)
+            0x2000..=0x3eff => {
                 self.vram[self.mirror_vram_addr(addr) as usize] = data;
             }
 
-            0x3000..=0x3eff => unimplemented!("addr {} shouldn't be used in reality", addr),
-
-            0x3f10 | 0x3f14 | 0x3f18 | 0x3f1c => {
-                let add_mirror = addr - 0x10;
-                self.palette_tbl[(add_mirror - 0x3f00) as usize] = data;
-            }
-
             0x3f00..=0x3fff => {
-                self.palette_tbl[(addr - 0x3f00) as usize] = data;
+                self.palette_tbl[self.palette_index(addr)] = data;
             }
 
             _ => panic!("unexpected access to mirrored space {}", addr),
@@ -241,19 +259,18 @@ impl PPU {
                 self.internal_data_buf = self.chr_rom[addr as usize];
                 result
             }
-            0x2000..=0x2fff => {
+            // 0x3000-0x3eff mirrors 0x2000-0x2eff (handled by mirror_vram_addr)
+            0x2000..=0x3eff => {
                 let result = self.internal_data_buf;
                 self.internal_data_buf = self.vram[self.mirror_vram_addr(addr) as usize];
                 result
             }
-            0x3000..=0x3eff => unimplemented!("addr {} shouldn't be used in reallity", addr),
-
-            0x3f10 | 0x3f14 | 0x3f18 | 0x3f1c => {
-                let add_mirror = addr - 0x10;
-                self.palette_tbl[(add_mirror - 0x3f00) as usize]
+            // Palette reads are not buffered. The buffer is instead filled with the nametable byte
+            // that sits "underneath" the palette in the mirrored address space
+            0x3f00..=0x3fff => {
+                self.internal_data_buf = self.vram[self.mirror_vram_addr(addr) as usize];
+                self.palette_tbl[self.palette_index(addr)]
             }
-
-            0x3f00..=0x3fff => self.palette_tbl[(addr - 0x3f00) as usize],
             _ => panic!("unexpected access to mirrored space {}", addr),
         }
     }
@@ -315,7 +332,7 @@ impl PPU {
 
     /// PPU master/slave select
     pub fn ctrl_ms_select(&self) -> u8 {
-        if !self.reg_ctrl.contains(CtrlRegister::SPRITE_SIZE) {
+        if !self.reg_ctrl.contains(CtrlRegister::MASTER_SLAVE_SELECT) {
             0
         } else {
             1
@@ -379,13 +396,13 @@ impl PPU {
         self.reg_status.set(StatRegister::VBLANK_STARTED, status);
     }
 
-    /// Sprite overflow. More info: https://www.nesdev.org/wiki/PPU_registers#Status_($2002)_%3C_read   
+    /// Sprite 0 Hit. Set when a nonzero pixel of sprite 0 overlaps a nonzero background pixel;
+    /// cleared at dot 1 of the pre-render line. Used for raster timing
     pub fn stat_sprt_zero_hit(&mut self, status: bool) {
         self.reg_status.set(StatRegister::SPRITE_ZERO_HIT, status);
     }
 
-    /// Sprite 0 Hit. Set when a nonzero pixel of sprite 0 overlaps a nonzero background pixel;
-    /// cleared at dot 1 of the pre-render line. Used for raster timing
+    /// Sprite overflow. More info: https://www.nesdev.org/wiki/PPU_registers#Status_($2002)_%3C_read
     pub fn stat_sprt_overflow(&mut self, status: bool) {
         self.reg_status.set(StatRegister::SPRITE_OVERFLOW, status);
     }
@@ -403,11 +420,11 @@ impl PPU {
     }
 
     pub fn scrll_reset_latch(&mut self) {
-        self.latch_scroll = false;
+        self.latch_write = false;
     }
 
     pub fn addr_reset_latch(&mut self) {
-        self.latch_hi_byte = true;
+        self.latch_write = false;
     }
 }
 
@@ -608,5 +625,109 @@ pub mod test {
         ppu.write_oam_addr(0x77);
         ppu.write_oam_addr(0x11);
         ppu.write_oam_addr(0x66);
+    }
+
+    #[test]
+    fn test_palette_mirroring() {
+        let mut ppu = PPU::new_empty_rom();
+
+        // 0x3f20-0x3fff mirror the 32 byte palette
+        ppu.write_ppu_addr(0x3f);
+        ppu.write_ppu_addr(0xe1);
+        ppu.write_data(0x2a);
+        assert_eq!(ppu.palette_tbl[0x01], 0x2a);
+
+        // 0x3f10 is a mirror of 0x3f00, also through the higher mirrors
+        ppu.write_ppu_addr(0x3f);
+        ppu.write_ppu_addr(0x30);
+        ppu.write_data(0x15);
+        assert_eq!(ppu.palette_tbl[0x00], 0x15);
+
+        ppu.write_ppu_addr(0x3f);
+        ppu.write_ppu_addr(0x00);
+        assert_eq!(ppu.read_data(), 0x15); // palette reads are not buffered
+    }
+
+    #[test]
+    fn test_3000_mirrors_nametables() {
+        let mut ppu = PPU::new_empty_rom();
+        ppu.write_ppu_addr(0x33);
+        ppu.write_ppu_addr(0x05);
+        ppu.write_data(0x66);
+        assert_eq!(ppu.vram[0x0305], 0x66);
+
+        ppu.write_ppu_addr(0x33);
+        ppu.write_ppu_addr(0x05);
+        ppu.read_data(); //load into buffer
+        assert_eq!(ppu.read_data(), 0x66);
+    }
+
+    #[test]
+    fn test_scroll_and_addr_share_write_latch() {
+        let mut ppu = PPU::new_empty_rom();
+        ppu.vram[0x0305] = 0x66;
+
+        ppu.write_scroll(0x10); // first write, toggles the shared latch
+        ppu.write_ppu_addr(0x05); // so this is the *low* address byte
+        assert_eq!(ppu.reg_addr & 0xff, 0x05);
+        assert_eq!(ppu.reg_scroll_x, 0x10);
+    }
+
+    #[test]
+    fn test_four_screen_mirroring_has_four_nametables() {
+        let mut ppu = PPU::new(vec![0; 2048], Mirroring::FOURSCREEN);
+        ppu.write_ppu_addr(0x2c);
+        ppu.write_ppu_addr(0x05);
+        ppu.write_data(0x66);
+        assert_eq!(ppu.vram[0x0c05], 0x66);
+    }
+
+    #[test]
+    fn test_chr_ram_is_writable_chr_rom_is_not() {
+        let mut ppu = PPU::new_empty_rom();
+        ppu.write_ppu_addr(0x00);
+        ppu.write_ppu_addr(0x10);
+        ppu.write_data(0x66);
+        assert_eq!(ppu.chr_rom[0x10], 0x00);
+
+        ppu.chr_is_ram = true;
+        ppu.write_ppu_addr(0x00);
+        ppu.write_ppu_addr(0x10);
+        ppu.write_data(0x66);
+        assert_eq!(ppu.chr_rom[0x10], 0x66);
+    }
+
+    #[test]
+    fn test_enabling_nmi_during_vblank_raises_nmi() {
+        let mut ppu = PPU::new_empty_rom();
+        ppu.stat_vblank(true);
+        assert_eq!(ppu.poll_nmi_interrupt(), None);
+
+        ppu.write_ctrl(0b1000_0000);
+        assert_eq!(ppu.poll_nmi_interrupt(), Some(1));
+    }
+
+    #[test]
+    fn test_vblank_nmi_from_ticks() {
+        let mut ppu = PPU::new_empty_rom();
+        ppu.write_ctrl(0b1000_0000);
+
+        // 241 scanlines of 341 dots each
+        for _ in 0..241 {
+            assert_eq!(ppu.poll_nmi_interrupt(), None);
+            ppu.tick(200);
+            ppu.tick(141);
+        }
+        assert!(ppu.stat_vblank_started());
+        assert_eq!(ppu.poll_nmi_interrupt(), Some(1));
+    }
+
+    #[test]
+    fn test_master_slave_select_bit() {
+        let mut ppu = PPU::new_empty_rom();
+        ppu.write_ctrl(0b0010_0000); // sprite size only
+        assert_eq!(ppu.ctrl_ms_select(), 0);
+        ppu.write_ctrl(0b0100_0000);
+        assert_eq!(ppu.ctrl_ms_select(), 1);
     }
 }

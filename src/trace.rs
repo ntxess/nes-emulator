@@ -1,12 +1,19 @@
-use crate::cpu::Mem;
 use crate::cpu::CPU;
 use crate::debugcodes;
 use crate::debugcodes::AddressingMode;
 
-pub fn trace(cpu: &mut CPU) -> String {
+// The tracer only ever peeks at memory: reading through the live bus would trigger PPU register
+// side effects (e.g. clearing vblank on 0x2002) before the traced instruction gets to run
+fn peek_u16(cpu: &CPU, pos: u16) -> u16 {
+    let lo = cpu.bus.peek(pos) as u16;
+    let hi = cpu.bus.peek(pos.wrapping_add(1)) as u16;
+    (hi << 8) | lo
+}
+
+pub fn trace(cpu: &CPU) -> String {
     let ref opscodes: Vec<debugcodes::OpCodes> = *debugcodes::DEBUG_OPCODES;
 
-    let code = cpu.mem_read(cpu.reg_pc);
+    let code = cpu.bus.peek(cpu.reg_pc);
     let ops = &opscodes[code as usize];
 
     let begin = cpu.reg_pc;
@@ -19,7 +26,7 @@ pub fn trace(cpu: &mut CPU) -> String {
             _ => String::from(""),
         },
         2 => {
-            let address = cpu.mem_read(begin + 1);
+            let address = cpu.bus.peek(begin.wrapping_add(1));
             match ops.mode {
                 AddressingMode::Immediate => {
                     hex_dump.push(address);
@@ -27,7 +34,7 @@ pub fn trace(cpu: &mut CPU) -> String {
                 }
 
                 AddressingMode::ZeroPage => {
-                    let stored_value = cpu.mem_read(address as u16);
+                    let stored_value = cpu.bus.peek(address as u16);
 
                     hex_dump.push(address);
                     format!("${:02x} = {:02x}", address, stored_value)
@@ -35,7 +42,7 @@ pub fn trace(cpu: &mut CPU) -> String {
                 
                 AddressingMode::ZeroPage_X => {
                     let mem_addr = address.wrapping_add(cpu.reg_x) as u16;
-                    let stored_value = cpu.mem_read(mem_addr as u16);
+                    let stored_value = cpu.bus.peek(mem_addr as u16);
 
                     hex_dump.push(address);
                     format!("${:02x},X @ {:02x} = {:02x}", address, mem_addr, stored_value)
@@ -43,7 +50,7 @@ pub fn trace(cpu: &mut CPU) -> String {
                 
                 AddressingMode::ZeroPage_Y => {
                     let mem_addr = address.wrapping_add(cpu.reg_y) as u16;
-                    let stored_value = cpu.mem_read(mem_addr as u16);
+                    let stored_value = cpu.bus.peek(mem_addr as u16);
 
                     hex_dump.push(address);
                     format!("${:02x},Y @ {:02x} = {:02x}", address, mem_addr, stored_value)
@@ -51,10 +58,10 @@ pub fn trace(cpu: &mut CPU) -> String {
                 
                 AddressingMode::Indirect_X => {
                     let addr_offset = address.wrapping_add(cpu.reg_x);
-                    let lo = cpu.mem_read(addr_offset as u16);
-                    let hi = cpu.mem_read(addr_offset.wrapping_add(1) as u16);
+                    let lo = cpu.bus.peek(addr_offset as u16);
+                    let hi = cpu.bus.peek(addr_offset.wrapping_add(1) as u16);
                     let mem_addr = (hi as u16) << 8 | (lo as u16);
-                    let stored_value = cpu.mem_read(mem_addr);
+                    let stored_value = cpu.bus.peek(mem_addr);
 
                     hex_dump.push(address);
                     format!("(${:02x},X) @ {:02x} = {:04x} = {:02x}", 
@@ -62,11 +69,11 @@ pub fn trace(cpu: &mut CPU) -> String {
                 }
 
                 AddressingMode::Indirect_Y => {
-                    let lo = cpu.mem_read(address as u16);
-                    let hi = cpu.mem_read((address as u8).wrapping_add(1) as u16);
+                    let lo = cpu.bus.peek(address as u16);
+                    let hi = cpu.bus.peek((address as u8).wrapping_add(1) as u16);
                     let addr_offset = (hi as u16) << 8 | (lo as u16);
                     let mem_addr = addr_offset.wrapping_add(cpu.reg_y as u16);
-                    let stored_value = cpu.mem_read(mem_addr);
+                    let stored_value = cpu.bus.peek(mem_addr);
 
                     hex_dump.push(address);
                     format!(
@@ -89,22 +96,22 @@ pub fn trace(cpu: &mut CPU) -> String {
             }
         }
         3 => {
-            let address_lo = cpu.mem_read(begin + 1);
-            let address_hi = cpu.mem_read(begin + 2);
+            let address_lo = cpu.bus.peek(begin.wrapping_add(1));
+            let address_hi = cpu.bus.peek(begin.wrapping_add(2));
             hex_dump.push(address_lo);
             hex_dump.push(address_hi);
-            let address = cpu.mem_read_u16(begin + 1);
+            let address = peek_u16(cpu, begin.wrapping_add(1));
 
             match ops.mode {
                 AddressingMode::NoneAddressing => {
                     if code == 0x6c {
                         //jmp indirect
                         let jmp_addr = if address & 0x00FF == 0x00FF {
-                            let lo = cpu.mem_read(address);
-                            let hi = cpu.mem_read(address & 0xFF00);
+                            let lo = cpu.bus.peek(address);
+                            let hi = cpu.bus.peek(address & 0xFF00);
                             (hi as u16) << 8 | (lo as u16)
                         } else {
-                            cpu.mem_read_u16(address)
+                            peek_u16(cpu, address)
                         };
 
                         format!("(${:04x}) = {:04x}", address, jmp_addr)
@@ -114,21 +121,21 @@ pub fn trace(cpu: &mut CPU) -> String {
                 }
 
                 AddressingMode::Absolute => {
-                    let stored_value: u8 = cpu.mem_read(address);
+                    let stored_value: u8 = cpu.bus.peek(address);
 
                     format!("${:04x} = {:02x}", address, stored_value)
                 }
 
                 AddressingMode::Absolute_X => {
                     let mem_addr = address.wrapping_add(cpu.reg_x as u16);
-                    let stored_value = cpu.mem_read(mem_addr);
+                    let stored_value = cpu.bus.peek(mem_addr);
                     
                     format!("${:04x},X @ {:04x} = {:02x}", address, mem_addr, stored_value)
                 }
 
                 AddressingMode::Absolute_Y => {
                     let mem_addr = address.wrapping_add(cpu.reg_y as u16);
-                    let stored_value = cpu.mem_read(mem_addr);
+                    let stored_value = cpu.bus.peek(mem_addr);
 
                     format!("${:04x},Y @ {:04x} = {:02x}", address, mem_addr, stored_value)
                 }
